@@ -3,9 +3,9 @@ import os
 import os.path as osp
 import sys
 #
-sys.path.append('/mnt/e/CVPR2024/DiffMSR/')
+# sys.path.append('/mnt/e/CVPR2024/DiffMSR/')
 os.environ['RANK'] = str(0)
-from DiffMSR_Main.train_pipeline import train_pipeline
+from train_pipeline import train_pipeline
 
 # import DiffMSR_Main.archs
 # import DiffMSR_Main.data
