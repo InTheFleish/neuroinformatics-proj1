@@ -131,8 +131,9 @@ class DiffMSRS1Model(SRModel):
         self.gt = data['gt'].to(self.device)
         self.lq = data['lq'].to(self.device)
         self.ref = data['ref'].to(self.device)
-        self.gt_k = data['gt_k'].to(self.device)
-        self.mask = data['mask'].to(self.device)
+        # DC layer removed for magnitude-only data (see DC_LAYER_REMOVAL.md)
+        # self.gt_k = data['gt_k'].to(self.device)
+        # self.mask = data['mask'].to(self.device)
 
     def nondist_validation(self, dataloader, current_iter, tb_logger, save_img):
         # do not use the synthetic process during validation
@@ -167,12 +168,16 @@ class DiffMSRS1Model(SRModel):
             self.net_g_ema.eval()
             with torch.no_grad():
                 self.output = self.net_g_ema(lq, ref, gt)
-                self.out_k, self.out_dc = DC_layer(self.output, self.gt_k, self.mask)
+                # DC layer removed for magnitude-only data (see DC_LAYER_REMOVAL.md)
+                # self.out_k, self.out_dc = DC_layer(self.output, self.gt_k, self.mask)
+                self.out_dc = self.output
         else:
             self.net_g.eval()
             with torch.no_grad():
                 self.output = self.net_g(lq, ref, gt)
-                self.out_k, self.out_dc = DC_layer(self.output, self.gt_k, self.mask)
+                # DC layer removed for magnitude-only data (see DC_LAYER_REMOVAL.md)
+                # self.out_k, self.out_dc = DC_layer(self.output, self.gt_k, self.mask)
+                self.out_dc = self.output
             self.net_g.train()
         if window_size:
             scale = self.opt.get('scale', 1)
@@ -185,7 +190,9 @@ class DiffMSRS1Model(SRModel):
         self.optimizer_g.zero_grad()
         self.output, _ = self.net_g(self.lq, self.ref, self.gt)
 
-        self.out_k, self.out_dc = DC_layer(self.output, self.gt_k, self.mask)
+        # DC layer removed for magnitude-only data (see DC_LAYER_REMOVAL.md)
+        # self.out_k, self.out_dc = DC_layer(self.output, self.gt_k, self.mask)
+        self.out_dc = self.output
 
         l_total = 0
         loss_dict = OrderedDict()
@@ -193,12 +200,13 @@ class DiffMSRS1Model(SRModel):
         if self.cri_pix:
             l_pix = self.cri_pix(self.output, self.gt) * 1
 
-            k_dc = self.mse(self.out_k, self.gt_k) * 0.001
+            # DC layer removed for magnitude-only data (see DC_LAYER_REMOVAL.md)
+            # k_dc = self.mse(self.out_k, self.gt_k) * 0.001
 
             l_total += l_pix
-            l_total += k_dc
+            # l_total += k_dc
             loss_dict['l_pix'] = l_pix
-            loss_dict['k_dc'] = k_dc
+            # loss_dict['k_dc'] = k_dc
         # perceptual loss
         if self.cri_perceptual:
             l_percep, l_style = self.cri_perceptual(self.output, self.gt)

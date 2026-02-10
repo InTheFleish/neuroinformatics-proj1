@@ -252,6 +252,78 @@ When editing network architectures:
 6. **EMA weights**: Both stages use exponential moving average (`ema_decay: 0.999`)
    - Final models saved as `params_ema`
 
+## Inference and Kaggle Submission
+
+### Complete Inference Pipeline
+
+After training, you can run inference on test data and create Kaggle submissions. The workflow is:
+
+**1. Preprocess test data** (NIfTI -> .mat format):
+```bash
+python preprocess_kaggle_to_diffmsr.py \
+    --input ./test \
+    --output mri_data_complex/mc_brain_test \
+    --train-split 1.0
+```
+
+**2. Run inference** (Stage 2 model recommended):
+```bash
+CUDA_VISIBLE_DEVICES=0 python DiffMSR_Main/test.py -opt options/test_kaggle.yml
+```
+
+**3. Create Kaggle submission CSV**:
+```bash
+python create_kaggle_submission.py \
+    --input experiments/kaggle_mri_S2_x4_test/visualization/Brain_test \
+    --output submission.csv \
+    --verify
+```
+
+### Inference Configuration Files
+
+- `options/test_kaggle.yml`: For Stage 2 model (recommended)
+- `options/test_kaggle_s1.yml`: For Stage 1 model only
+
+Update these configs to point to:
+- Trained model weights: `pretrain_network_g` and `pretrain_network_S1`
+- Test data directory: `dataroot_gt` and `dataroot_lq`
+
+### Output Format
+
+**Model outputs**:
+- **Location**: `experiments/{experiment_name}/visualization/{dataset_name}/`
+- **Format**: PNG images (256x256 pixels, grayscale magnitude)
+- **Files**: One per slice (e.g., `sample_019_slice_050.png`)
+
+**Kaggle submission CSV**:
+- **Columns**: `row_id`, `prediction`
+- **row_id format**: `sample_XXX_slice_YYY`
+- **prediction**: Base64-encoded PNG (179 x 221 pixels, resized from 256x256)
+- **Expected rows**: 200 per test sample
+
+### Verification
+
+Before uploading to Kaggle:
+```bash
+python verify_submission.py submission.csv
+```
+
+This checks:
+- Correct CSV format (columns, encoding)
+- 200 slices per sample
+- No missing slice indices
+- Valid base64-encoded predictions
+- Correct image dimensions (179x221)
+
+### Complete Guide
+
+See **`INFERENCE_GUIDE.md`** for:
+- Detailed step-by-step instructions
+- Expected runtime and performance tips
+- Troubleshooting common issues
+- Visual quality checks
+- Batch processing for large test sets
+
 ## File Path Warnings
 
 The architecture files contain hardcoded absolute paths:
